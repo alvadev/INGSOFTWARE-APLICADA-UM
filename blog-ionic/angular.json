@@ -6,7 +6,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "blog-ionic": {
+    "app": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -53,7 +53,8 @@
             ],
             "styles": [
               "src/styles.scss"
-            ]
+            ],
+            "outputPath": "dist/blog-ionic"
           },
           "configurations": {
             "production": {
@@ -84,10 +85,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "blog-ionic:build:production"
+              "buildTarget": "app:build:production"
             },
             "development": {
-              "buildTarget": "blog-ionic:build:development"
+              "buildTarget": "app:build:development"
             }
           },
           "defaultConfiguration": "development",

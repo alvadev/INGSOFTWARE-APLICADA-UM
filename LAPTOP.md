@@ -93,8 +93,10 @@ Ojo: si ya tenés `./mvnw` corriendo, apagalo antes, porque los dos usan el puer
 
 También podés apagar la app con `docker compose stop app` y recargar: los posts se siguen viendo.
 
-Si querés probar la app Ionic en modo desarrollo: `cd blog-ionic && npm start`
-(abre http://localhost:4200, usa la API de http://localhost:8080). En ese modo el
+Si querés probar la app Ionic en modo desarrollo (como en la clase 12), con la app
+JHipster corriendo en el 8080: `npm install -g @ionic/cli` una vez, y después
+`cd blog-ionic && ionic serve --port 8200` (abre http://localhost:8200; el 8100 lo
+usa Docker). También funciona `ionic build` en vez de `npm run build`. En ese modo el
 service worker está apagado; para lo offline usá la versión de Docker.
 
 ## 7. Servidor de logs ELK (paso 5)
