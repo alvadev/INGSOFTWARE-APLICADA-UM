@@ -62,28 +62,92 @@ npx cypress open              # abre Cypress con ventana, para mostrarlo en vivo
 En `npx cypress open` elegí "E2E Testing", después un navegador, y abrí la
 carpeta `trabajo-final`.
 
-## 5. Deploy en Docker (paso 4)
+## 5. Deploy en Docker (paso 4) + app Ionic
 
 Con Docker Desktop abierto:
 
 ```bash
-./mvnw -Pprod -DskipTests package   # compila el .jar en modo producción
-docker compose up -d --build        # arma la imagen y levanta app + PostgreSQL
+./mvnw -Pprod -DskipTests package          # compila el .jar en modo producción
+cd blog-ionic && npm install && npm run build && cd ..   # compila la app Ionic
+docker compose up -d --build               # levanta app + PostgreSQL + Ionic
 ```
 
-Esperá unos 30 segundos y abrí http://localhost:8080 (admin / admin).
+Esperá unos 30 segundos y abrí:
+
+- http://localhost:8080 → app JHipster (admin / admin)
+- http://localhost:8100 → app Ionic (admin / admin). En Chrome usá F12 → "Toggle device toolbar" para verla como celular.
+
 Ver los contenedores: `docker compose ps`. Ver los logs: `docker compose logs -f app`.
 Apagar: `docker compose down` (los datos quedan guardados en un volumen;
 `docker compose down -v` los borra).
 
 Ojo: si ya tenés `./mvnw` corriendo, apagalo antes, porque los dos usan el puerto 8080.
-Los tests de Cypress también funcionan contra la app en Docker.
 
-## 6. Para no depender de internet el día de la presentación
+## 6. Mostrar la PWA sin conexión (paso 7)
 
-- Hacé los pasos 2 a 4 al menos una vez antes, con conexión.
-- Corré `docker compose up -d --build` al menos una vez en tu casa: así quedan
-  descargadas las imágenes `eclipse-temurin:21-jre` y `postgres:18.6`. Después
-  no necesita internet. Lo mismo va a pasar con ELK y Jenkins.
-- Llevá también el repo clonado: Jenkins puede leerlo desde la carpeta local
-  si en la facultad no hay acceso a GitHub.
+1. Abrí http://localhost:8100 en Chrome, entrá y mirá la lista de posts.
+2. Recargá una vez (así el service worker ya guardó todo).
+3. F12 → pestaña **Network** → cambiá "No throttling" por **Offline**.
+4. Recargá: la app abre igual, muestra los posts guardados y el aviso amarillo "Sin conexión".
+5. En F12 → **Application** → _Service workers_ y _Cache storage_ se ve lo que guardó.
+
+También podés apagar la app con `docker compose stop app` y recargar: los posts se siguen viendo.
+
+Si querés probar la app Ionic en modo desarrollo: `cd blog-ionic && npm start`
+(abre http://localhost:4200, usa la API de http://localhost:8080). En ese modo el
+service worker está apagado; para lo offline usá la versión de Docker.
+
+## 7. Servidor de logs ELK (paso 5)
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.elk.yml up -d --build
+```
+
+Tarda 1 o 2 minutos (Elasticsearch es pesado: dejale a Docker Desktop al menos
+4 GB de memoria en Settings → Resources). Después:
+
+1. Usá un poco la app (crear un blog, un post) para generar logs.
+2. Abrí Kibana en http://localhost:5601.
+3. Menú ☰ → **Stack Management** → **Data Views** → **Create data view**.
+   Name: `blog-logs`, Index pattern: `blog-logs-*`, Timestamp field: `@timestamp` → Save.
+4. Menú ☰ → **Discover**: ahí están los logs. Probá buscar `log_level : "DEBUG"`
+   o `log_message : *Blog*`, y agregá como columnas `log_level`, `logger` y `log_message`.
+
+Para apagar todo: `docker compose -f docker-compose.yml -f docker-compose.elk.yml down`.
+
+## 8. Jenkins (paso 8)
+
+Una sola vez: crear un **Access Token** en Docker Hub (Account settings →
+Personal access tokens, con permiso Read & Write) y copiar la configuración:
+
+```bash
+cp .env.example .env
+# editar .env: DOCKERHUB_USER, DOCKERHUB_TOKEN y GIT_REPO_URL (el repo de GitHub)
+docker compose -f docker-compose.jenkins.yml up -d --build
+```
+
+Abrí http://localhost:8081 (admin / admin). Ya está el job **blog** creado.
+Entrá → **Build with Parameters** → **Build**. En "Stage View" se ven las etapas.
+Al terminar, la imagen aparece en tu cuenta de Docker Hub como `<usuario>/blog`.
+
+Sin internet en la facultad: poné `GIT_REPO_URL=file:///repo` en `.env` (lee la
+carpeta del proyecto, solo lo que tenga commit) y al correr el build destildá
+**SUBIR_A_DOCKERHUB**: arma la imagen pero no la sube.
+
+La primera vez el build tarda (descarga dependencias de Maven y Node). Las
+siguientes son más rápidas.
+
+## 9. Lista para el día de la presentación (sin depender de internet)
+
+Hacé todo esto en tu casa, con buena conexión, al menos una vez:
+
+- [ ] Pasos 2 a 4 (dependencias de Java, Node y Cypress quedan guardadas).
+- [ ] `cd blog-ionic && npm install`.
+- [ ] Levantar una vez la app, ELK y Jenkins con los comandos de arriba. Así quedan
+      descargadas todas las imágenes: `eclipse-temurin:21-jre`, `postgres:18.6`,
+      `nginx:1.29-alpine`, `elasticsearch`, `logstash` y `kibana` 8.19.26, `jenkins/jenkins` y `docker:29-cli`.
+- [ ] Correr el build de Jenkins una vez (deja la caché de Maven lista).
+- [ ] Comprobar con `docker images` que están todas.
+
+El día de la presentación, abrí Docker Desktop un rato antes y levantá todo con
+anticipación: Elasticsearch y Jenkins tardan en arrancar.

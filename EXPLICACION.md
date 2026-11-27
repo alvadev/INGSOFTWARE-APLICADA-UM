@@ -142,3 +142,80 @@ Archivos nuevos en la raíz del proyecto:
   (factor III de los 12 factores: configuración en el entorno).
 
 Comandos: `./mvnw -Pprod -DskipTests package` y después `docker compose up -d --build`.
+
+## 8. Servidor de logs ELK (paso 5)
+
+Archivos: `docker-compose.elk.yml` y `elk/logstash.conf`.
+
+- **Elasticsearch** (puerto 9200) guarda los logs y permite buscarlos.
+- **Logstash** recibe los logs, los procesa y los manda a Elasticsearch.
+- **Kibana** (http://localhost:5601) es la página web para verlos y buscarlos.
+
+¿Cómo llegan los logs? Docker tiene "logging drivers". Al contenedor `app` le
+pusimos el driver **`gelf`**: todo lo que la app escribe en la consola, Docker lo
+manda por UDP a Logstash (puerto 12201). La app no sabe nada de ELK, no hubo que
+tocar el código (factor XI de los 12 factores: los logs como flujo de eventos).
+
+En `logstash.conf`, el filtro `grok` separa cada línea de Spring Boot en campos:
+`log_level` (INFO, WARN, ERROR, DEBUG), `logger` (la clase) y `log_message`. Así en
+Kibana se puede filtrar, por ejemplo, `log_level : "WARN"`.
+
+Para que haya movimiento en la demo, con ELK la app usa nivel DEBUG para nuestro
+paquete: cada pedido a la API escribe un log como
+`REST request to save Blog : Blog{name='Blog con logs'...}`.
+
+## 9. App Ionic y PWA (pasos 6 y 7)
+
+Carpeta `blog-ionic/`. Es una app Angular con componentes de **Ionic**
+(`@ionic/angular`), con aspecto de app de celular.
+
+- **Login** (`pages/login.page.ts`): llama a `POST /api/authenticate` y guarda el token.
+- **Lista de posts** (`pages/posts.page.ts`): `GET /api/posts`. Muestra título, contenido, blog, fecha y tags.
+- **Nuevo post** (`pages/post-nuevo.page.ts`): elige el blog (`GET /api/blogs`) y guarda con `POST /api/posts`.
+- `services/api.service.ts` tiene todas las llamadas a la API, en un solo lugar.
+- `services/token.interceptor.ts` agrega `Authorization: Bearer <token>` a cada pedido.
+- `services/auth.guard.ts` manda al login si no hay token.
+
+**Cómo llega a la API:** en Docker, la app Ionic la sirve un **nginx**
+(`blog-ionic/nginx.conf`) en http://localhost:8100. nginx reenvía todo lo que
+empieza con `/api` al contenedor `app`. Como para el navegador todo viene del
+mismo lugar, no hay problemas de CORS.
+
+**PWA y sin conexión:**
+
+- `manifest.webmanifest`: nombre, íconos y colores. Permite "instalar" la app.
+- **Service worker** (`ngsw-worker.js`, se agregó con `ng add @angular/pwa`): es un
+  programa que el navegador deja corriendo entre la app y la red.
+- `ngsw-config.json` dice qué guardar:
+  - `assetGroups`: los archivos de la app (HTML, JS, CSS, íconos). Se guardan al
+    abrirla por primera vez, así la app abre aunque no haya internet.
+  - `dataGroups` → `api-blog`: las respuestas de `/api/posts` y `/api/blogs` con
+    estrategia **`freshness`**: primero intenta la red; si no responde en 3
+    segundos o no hay conexión, devuelve la última respuesta guardada.
+- Sin conexión aparece un aviso amarillo y se desactiva el botón de nuevo post
+  (crear necesita el servidor).
+
+Probado: con la red cortada, al recargar se siguen viendo los posts (ver
+`ionic-sin-conexion.png`).
+
+## 10. Jenkins (paso 8)
+
+Archivos: `Jenkinsfile`, `docker-compose.jenkins.yml` y la carpeta `jenkins/`.
+
+El **`Jenkinsfile`** es el pipeline: la lista de etapas que Jenkins ejecuta:
+
+1. **Checkout**: baja el código del repositorio.
+2. **Tests de unidad**: si fallan, se corta acá y no se publica nada.
+3. **Compilar .jar** en modo producción.
+4. **Imagen Docker**: `docker build` con el mismo `Dockerfile` del paso 4, con dos
+   etiquetas: el número de build (`usuario/blog:7`) y `latest`.
+5. **Subir a Docker Hub**: `docker login` y `docker push`. El usuario y el token
+   están guardados como credencial en Jenkins (id `dockerhub`), no en el código.
+
+El servidor Jenkins corre en Docker (http://localhost:8081) y **se configura solo**
+con _Configuration as Code_ (`jenkins/casc.yaml`): crea el usuario admin, la
+credencial de Docker Hub y el job `blog`. El job revisa el repositorio cada 5
+minutos (`pollSCM`) y, si hay commits nuevos, corre el pipeline.
+
+Jenkins usa el Docker de la máquina (se monta `/var/run/docker.sock`), por eso
+la imagen que arma queda en la misma laptop.
