@@ -1,0 +1,87 @@
+# Trabajo final: app "Blog" en JHipster
+
+## 1. Qué JDL elegimos y por qué
+
+Usamos **`blog.jh`**, que viene del repositorio oficial de ejemplos
+(https://github.com/jhipster/jdl-samples). Es el mismo ejemplo que se vio en la
+Clase 3 ("Ejemplo JHipster App"), así que el profesor ya lo conoce.
+
+Es el más fácil de explicar porque tiene **solo 3 entidades** y cada tipo de
+relación aparece una vez:
+
+| Entidad  | Campos                                                                            | Qué representa                     |
+| -------- | --------------------------------------------------------------------------------- | ---------------------------------- |
+| **Blog** | `name` (texto, obligatorio, mín. 3 letras), `handle` (texto, obligatorio, mín. 2) | Un blog. Lo crea un usuario.       |
+| **Post** | `title` (texto, obligatorio), `content` (texto largo), `date` (fecha y hora)      | Una publicación dentro de un blog. |
+| **Tag**  | `name` (texto, obligatorio, mín. 2)                                               | Una etiqueta, por ejemplo "java".  |
+
+Relaciones:
+
+- **Blog → User (ManyToOne)**: muchos blogs pueden ser de un mismo usuario. `User` ya viene hecho por JHipster (es el usuario que hace login).
+- **Post → Blog (ManyToOne)**: un blog tiene muchos posts, cada post pertenece a un blog.
+- **Post ↔ Tag (ManyToMany)**: un post puede tener varias etiquetas y una etiqueta puede estar en varios posts. Esto crea una tabla intermedia `rel_post__tag` en la base de datos.
+
+Lo que va entre paréntesis, por ejemplo `Post{blog(name)}`, indica qué campo
+se muestra en la pantalla para elegir la relación (se ve el nombre del blog y
+no su id).
+
+`pagination Post, Tag with infinite-scroll` hace que las listas de posts y tags
+carguen más resultados al bajar con la rueda del mouse, en vez de mostrar todo
+de una vez.
+
+## 2. Configuración de la aplicación (bloque `application`)
+
+| Opción               | Valor        | En palabras simples                                                                                                                                            |
+| -------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `applicationType`    | `monolith`   | Backend y frontend van juntos en un solo programa (un `.jar`).                                                                                                 |
+| `authenticationType` | `jwt`        | Al hacer login el servidor devuelve un _token_. Ese token se manda en cada pedido a la API. Esto es lo que vamos a usar en Cypress para hacer "login por API". |
+| `buildTool`          | `maven`      | Se compila con `./mvnw`.                                                                                                                                       |
+| `clientFramework`    | `angular`    | El frontend web está hecho en Angular (igual que en clase).                                                                                                    |
+| `devDatabaseType`    | `h2Disk`     | En desarrollo usa una base H2 guardada en un archivo, sin instalar nada.                                                                                       |
+| `prodDatabaseType`   | `postgresql` | En producción (Docker) usa PostgreSQL.                                                                                                                         |
+| `testFrameworks`     | `[cypress]`  | Prepara Cypress para los tests E2E.                                                                                                                            |
+
+Versión usada: **JHipster 9.4.0** (Spring Boot 4.1, Angular 22, Java 21).
+
+## 3. Cómo se generó y cómo se corre
+
+```bash
+npm install -g generator-jhipster@9.4.0
+jhipster jdl blog.jh          # genera todo el proyecto (más de 500 archivos)
+
+./mvnw                        # levanta backend + frontend en http://localhost:8080
+# usuario: admin / contraseña: admin
+```
+
+Para el desarrollo del frontend con recarga automática: en otra terminal `./npmw start`
+(abre en http://localhost:9000).
+
+Lo que generó JHipster, por capas (de abajo hacia arriba):
+
+- `src/main/java/.../domain/` → clases `Blog`, `Post`, `Tag` (entidades JPA = tablas).
+- `src/main/java/.../repository/` → acceso a la base de datos (Spring Data).
+- `src/main/java/.../web/rest/` → la **API REST**: `BlogResource`, `PostResource`, `TagResource` (por ejemplo `GET /api/blogs`).
+- `src/main/resources/config/liquibase/` → scripts que crean las tablas.
+- `src/main/webapp/app/entities/` → pantallas Angular para listar, crear, editar y borrar.
+
+## 4. Verificación hecha
+
+- La app compila (`./mvnw package -DskipTests`).
+- Arranca y responde `UP` en `/management/health`.
+- Login por API: `POST /api/authenticate` con `admin/admin` devuelve el token.
+- Con ese token se creó un blog con `POST /api/blogs` y se listó con `GET /api/blogs`.
+
+## 5. Plan para el resto de los requisitos
+
+| #   | Requisito                 | Cómo lo vamos a hacer                                                                                                                                                                      |
+| --- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2   | Dos tests de unidad       | Tests JUnit propios en `src/test/java`, por ejemplo uno que verifique `equals` de `Blog` y otro sobre la relación Post ↔ Tag (`addTag`/`removeTag`). Se corren con `./mvnw test`.          |
+| 3   | Tres tests E2E en Cypress | En `src/test/javascript/cypress/e2e/`. Hacen login con `cy.request('POST', '/api/authenticate')`, guardan el token y después prueban: crear un blog, crear un post y ver la lista de tags. |
+| 4   | Deploy en Docker          | `./mvnw -Pprod jib:dockerBuild` crea la imagen y `docker compose -f src/main/docker/app.yml up` levanta la app con PostgreSQL.                                                             |
+| 5   | Servidor de logs ELK      | Un `docker-compose` con Elasticsearch, Logstash y Kibana. Los contenedores mandan sus logs a Logstash (driver `gelf` de Docker) y se ven en Kibana.                                        |
+| 6   | App Ionic                 | Proyecto Ionic + Angular aparte, que hace login contra `/api/authenticate` y lista/crea posts usando la API del blog.                                                                      |
+| 7   | Ionic como PWA offline    | Se agrega el _service worker_ de Angular (`ng add @angular/pwa`) y se cachean las respuestas de la API, para que se vea la lista sin conexión.                                             |
+| 8   | Jenkins + Docker Hub      | Un `Jenkinsfile` en el repo: clona, compila, corre tests, arma la imagen Docker y la sube a Docker Hub con tus credenciales.                                                               |
+
+Nota: JHipster ya genera muchos tests automáticamente. Para la entrega
+escribimos **nuestros propios** tests, así podés explicar cada línea.

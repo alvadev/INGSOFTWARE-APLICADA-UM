@@ -1,0 +1,20 @@
+{
+  "generator-jhipster": {
+    "applicationType": "monolith",
+    "authenticationType": "jwt",
+    "baseName": "blog",
+    "buildTool": "maven",
+    "clientFramework": "angular",
+    "creationTimestamp": 1702098984193,
+    "devDatabaseType": "h2Disk",
+    "entities": ["Blog", "Post", "Tag"],
+    "jhipsterVersion": "9.4.0",
+    "jwtSecretKey": "ZTJlNzc1Y2VhNTA5MWI0MzM3YmY1YzlmNzE0OWVlNDY4ODIyMjg3MzRhMDVmYWQ1ZDE3NjVjNGI2MjdmZmQwNzIwMTU1OGExMjhlN2EwMmVlYjAyNzUyY2YwM2JlZWU0ZjRiNWM5NzRkZWY0MWZkNjMyNWI1MzE2YTBlOTY5NTg=",
+    "languages": ["en"],
+    "lastLiquibaseTimestamp": 1702099164000,
+    "nativeLanguage": "en",
+    "packageName": "com.jhipster.demo.blog",
+    "prodDatabaseType": "postgresql",
+    "testFrameworks": ["cypress"]
+  }
+}
