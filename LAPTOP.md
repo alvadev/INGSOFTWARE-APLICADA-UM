@@ -62,11 +62,28 @@ npx cypress open              # abre Cypress con ventana, para mostrarlo en vivo
 En `npx cypress open` elegí "E2E Testing", después un navegador, y abrí la
 carpeta `trabajo-final`.
 
-## 5. Para no depender de internet el día de la presentación
+## 5. Deploy en Docker (paso 4)
+
+Con Docker Desktop abierto:
+
+```bash
+./mvnw -Pprod -DskipTests package   # compila el .jar en modo producción
+docker compose up -d --build        # arma la imagen y levanta app + PostgreSQL
+```
+
+Esperá unos 30 segundos y abrí http://localhost:8080 (admin / admin).
+Ver los contenedores: `docker compose ps`. Ver los logs: `docker compose logs -f app`.
+Apagar: `docker compose down` (los datos quedan guardados en un volumen;
+`docker compose down -v` los borra).
+
+Ojo: si ya tenés `./mvnw` corriendo, apagalo antes, porque los dos usan el puerto 8080.
+Los tests de Cypress también funcionan contra la app en Docker.
+
+## 6. Para no depender de internet el día de la presentación
 
 - Hacé los pasos 2 a 4 al menos una vez antes, con conexión.
-- Las imágenes de Docker (PostgreSQL, ELK, Jenkins) se bajan una vez con
-  `docker compose pull` y quedan en la laptop. Lo vamos a agregar en los
-  próximos pasos.
+- Corré `docker compose up -d --build` al menos una vez en tu casa: así quedan
+  descargadas las imágenes `eclipse-temurin:21-jre` y `postgres:18.6`. Después
+  no necesita internet. Lo mismo va a pasar con ELK y Jenkins.
 - Llevá también el repo clonado: Jenkins puede leerlo desde la carpeta local
   si en la facultad no hay acceso a GitHub.

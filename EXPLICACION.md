@@ -122,3 +122,23 @@ más rápido y no depende de la pantalla de login.
 
 `cy.intercept` sirve para "escuchar" el pedido que hace la pantalla al guardar,
 así el test puede ver que el servidor respondió `201 Created` y leer el id nuevo.
+
+## 7. Deploy en Docker (paso 4)
+
+Archivos nuevos en la raíz del proyecto:
+
+- **`Dockerfile`**: la "receta" de la imagen. Parte de una imagen que solo tiene
+  Java 21 (`eclipse-temurin:21-jre`), copia el `.jar` de la app y lo ejecuta con
+  `java -jar`. El `.jar` ya trae adentro el backend y el frontend Angular.
+- **`docker-compose.yml`**: levanta **dos contenedores** que se ven entre sí por
+  una red de Docker:
+  - `postgresql`: la base de datos (en producción ya no se usa H2).
+  - `app`: nuestra app. Se conecta a la base con la URL
+    `jdbc:postgresql://postgresql:5432/blog`. `postgresql` es el nombre del otro
+    servicio, Docker lo traduce a la dirección del contenedor.
+- `depends_on` con `service_healthy` hace que la app espere a que la base esté lista.
+- El volumen `postgres-data` guarda los datos aunque se apague el contenedor.
+- Las variables `SPRING_...` cambian la configuración sin tocar el código
+  (factor III de los 12 factores: configuración en el entorno).
+
+Comandos: `./mvnw -Pprod -DskipTests package` y después `docker compose up -d --build`.
