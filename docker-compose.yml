@@ -1,11 +1,13 @@
 # Deploy en Docker (paso 4 del trabajo final).
 #
-# Levanta dos contenedores en la misma red:
+# Levanta tres contenedores en la misma red:
 #   - postgresql: la base de datos
-#   - app: la aplicación Blog (Spring Boot + Angular)
+#   - app: la aplicación Blog (Spring Boot + Angular) -> http://localhost:8080
+#   - ionic: la app Ionic (PWA) -> http://localhost:8100
 #
 # Uso:
 #   ./mvnw -Pprod -DskipTests package   (compila el .jar)
+#   cd blog-ionic && npm install && npm run build && cd ..   (compila la app Ionic)
 #   docker compose up -d --build        (arma la imagen y levanta todo)
 #   abrir http://localhost:8080          (admin / admin)
 #   docker compose down                  (apaga todo)
@@ -35,6 +37,16 @@ services:
     depends_on:
       postgresql:
         condition: service_healthy
+    restart: unless-stopped
+
+  # App Ionic (PWA) servida por nginx: http://localhost:8100
+  ionic:
+    build: ./blog-ionic
+    image: ${DOCKER_IMAGE:-blog}-ionic:${DOCKER_TAG:-latest}
+    ports:
+      - 8100:80
+    depends_on:
+      - app
     restart: unless-stopped
 
   postgresql:
