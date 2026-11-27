@@ -23,7 +23,7 @@ incluido). JHipster solo se usa para volver a generar desde el JDL:
 ## 2. Bajar el proyecto y las dependencias
 
 ```bash
-git clone <URL-del-repo> blog
+git clone https://github.com/alvadev/INGSOFTWARE-APLICADA-UM.git blog
 cd blog
 npm install            # dependencias del frontend y Cypress (descarga Cypress)
 ./mvnw -DskipTests package   # descarga dependencias de Java y compila
@@ -122,7 +122,7 @@ Personal access tokens, con permiso Read & Write) y copiar la configuración:
 
 ```bash
 cp .env.example .env
-# editar .env: DOCKERHUB_USER, DOCKERHUB_TOKEN y GIT_REPO_URL (el repo de GitHub)
+# editar .env: DOCKERHUB_USER, DOCKERHUB_TOKEN y (GIT_REPO_URL ya apunta al repo de GitHub)
 docker compose -f docker-compose.jenkins.yml up -d --build
 ```
 

@@ -38,7 +38,7 @@ jobs:
           cpsScm {
             scm {
               git {
-                remote { url('${GIT_REPO_URL:-file:///repo}') }
+                remote { url('${GIT_REPO_URL:-https://github.com/alvadev/INGSOFTWARE-APLICADA-UM.git}') }
                 branch('*/${GIT_BRANCH:-main}')
               }
             }

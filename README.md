@@ -1,3 +1,13 @@
+# Trabajo final - Ingeniería de Software Aplicada (UM)
+
+App **Blog** generada con JHipster a partir de `blog.jh`, con tests de unidad,
+tests E2E en Cypress, deploy en Docker, logs en ELK, app Ionic PWA y Jenkins.
+
+- [EXPLICACION.md](EXPLICACION.md): qué es cada parte y por qué.
+- [LAPTOP.md](LAPTOP.md): cómo instalar y correr todo paso a paso.
+
+---
+
 # blog
 
 This application was generated using JHipster 9.4.0, you can find documentation and help at [https://www.jhipster.tech/documentation-archive/v9.4.0](https://www.jhipster.tech/documentation-archive/v9.4.0).

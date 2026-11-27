@@ -15,7 +15,7 @@ services:
     environment:
       - DOCKERHUB_USER=${DOCKERHUB_USER:-local}
       - DOCKERHUB_TOKEN=${DOCKERHUB_TOKEN:-sin-token}
-      - GIT_REPO_URL=${GIT_REPO_URL:-file:///repo}
+      - GIT_REPO_URL=${GIT_REPO_URL:-https://github.com/alvadev/INGSOFTWARE-APLICADA-UM.git}
       - GIT_BRANCH=${GIT_BRANCH:-main}
       - JENKINS_ADMIN_PASSWORD=${JENKINS_ADMIN_PASSWORD:-admin}
     ports:
