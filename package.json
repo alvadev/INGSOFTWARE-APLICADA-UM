@@ -43,6 +43,7 @@
     "e2e:devserver": "concurrently -k -s first -n backend,e2e -c red,blue npm:backend:start \"npm run ci:server:await --if-present && ng e2e --configuration run\"",
     "pree2e:headless": "npm run ci:server:await --if-present",
     "e2e:headless": "npm run e2e:cypress --",
+    "e2e:trabajo-final": "cypress run --e2e --browser electron --spec 'src/test/javascript/cypress/e2e/trabajo-final/*.cy.ts'",
     "java:docker": "./mvnw -ntp verify -DskipTests -Pprod jib:dockerBuild",
     "java:docker:arm64": "npm run java:docker -- -Djib-maven-plugin.architecture=arm64",
     "java:docker:dev": "npm run java:docker -- -Pdev,webapp",

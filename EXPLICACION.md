@@ -85,3 +85,40 @@ Lo que generó JHipster, por capas (de abajo hacia arriba):
 
 Nota: JHipster ya genera muchos tests automáticamente. Para la entrega
 escribimos **nuestros propios** tests, así podés explicar cada línea.
+
+## 6. Tests propios (pasos 2 y 3)
+
+### Tests de unidad (JUnit)
+
+Están en `src/test/java/com/jhipster/demo/blog/domain/`. No levantan Spring ni
+la base de datos: crean objetos en memoria y verifican el resultado.
+
+- **`BlogValidationUnitTest`**: comprueba las reglas del JDL para `Blog`
+  (`name` mínimo 3 letras, `handle` obligatorio). Un blog con nombre `"ab"` tiene
+  que dar un error en el campo `name`.
+- **`PostTagUnitTest`**: comprueba la relación ManyToMany. Agregar y quitar tags
+  de un post, y que `tag.addEntry(post)` actualice los dos lados.
+
+Se corren con
+`./mvnw test -Dtest='BlogValidationUnitTest,PostTagUnitTest' -Dsurefire.failIfNoSpecifiedTests=false`.
+
+### Tests E2E (Cypress)
+
+Están en `src/test/javascript/cypress/e2e/trabajo-final/`. Se corren con la app
+levantada y `npm run e2e:trabajo-final`.
+
+| Test                   | Login             | Qué prueba                                                                                  |
+| ---------------------- | ----------------- | ------------------------------------------------------------------------------------------- |
+| `01-crear-blog`        | **Por API**       | Crea un blog desde el formulario y lo busca en la lista.                                    |
+| `02-crear-post`        | **Por API**       | Crea un blog por API y después, desde la pantalla, un post dentro de ese blog.              |
+| `03-login-y-crear-tag` | Por el formulario | Primero prueba que con contraseña incorrecta aparece un error, después entra y crea un tag. |
+
+**Login por API, explicado:** en vez de escribir usuario y contraseña en la
+pantalla, el test hace `cy.request('POST', '/api/authenticate', {username, password})`.
+El servidor responde con un token JWT. Ese token se guarda en el
+`sessionStorage` del navegador con la clave `jhi-authenticationToken`, que es
+donde la app Angular lo busca. Al abrir la página, la app ya está logueada. Es
+más rápido y no depende de la pantalla de login.
+
+`cy.intercept` sirve para "escuchar" el pedido que hace la pantalla al guardar,
+así el test puede ver que el servidor respondió `201 Created` y leer el id nuevo.
