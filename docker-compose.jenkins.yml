@@ -1,0 +1,34 @@
+# Servidor de integración continua Jenkins (paso 8 del trabajo final).
+#
+# Uso:
+#   cp .env.example .env      (y completar usuario y token de Docker Hub)
+#   docker compose -f docker-compose.jenkins.yml up -d --build
+#   abrir http://localhost:8081   (admin / admin)
+
+name: blog-jenkins
+
+services:
+  jenkins:
+    build: ./jenkins
+    # root para poder usar el Docker de la máquina (docker.sock). Solo para la demo.
+    user: root
+    environment:
+      - DOCKERHUB_USER=${DOCKERHUB_USER:-local}
+      - DOCKERHUB_TOKEN=${DOCKERHUB_TOKEN:-sin-token}
+      - GIT_REPO_URL=${GIT_REPO_URL:-file:///repo}
+      - GIT_BRANCH=${GIT_BRANCH:-main}
+      - JENKINS_ADMIN_PASSWORD=${JENKINS_ADMIN_PASSWORD:-admin}
+    ports:
+      - 8081:8080
+    volumes:
+      - jenkins-home:/var/jenkins_home
+      # Jenkins usa el Docker de la laptop para armar y subir la imagen
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Caché de Maven, para que los builds siguientes no vuelvan a descargar todo
+      - maven-cache:/root/.m2
+      # El repositorio local, por si no hay acceso a GitHub (GIT_REPO_URL=file:///repo)
+      - .:/repo:ro
+
+volumes:
+  jenkins-home:
+  maven-cache:

@@ -1,0 +1,48 @@
+# Jenkins Configuration as Code: Jenkins se configura solo al arrancar.
+# Los valores ${...} vienen de variables de entorno (archivo .env).
+
+jenkins:
+  systemMessage: 'Jenkins del trabajo final - Ingeniería de Software Aplicada'
+  numExecutors: 2
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: admin
+          password: ${JENKINS_ADMIN_PASSWORD:-admin}
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          # Usuario y token de Docker Hub para subir la imagen
+          - usernamePassword:
+              scope: GLOBAL
+              id: dockerhub
+              description: 'Docker Hub'
+              username: ${DOCKERHUB_USER:-local}
+              password: ${DOCKERHUB_TOKEN:-sin-token}
+
+jobs:
+  # Crea el job "blog": un pipeline que lee el Jenkinsfile del repositorio
+  - script: >
+      pipelineJob('blog') {
+        description('Compila, testea, arma la imagen Docker y la sube a Docker Hub')
+        triggers {
+          scm('H/5 * * * *')
+        }
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('${GIT_REPO_URL:-file:///repo}') }
+                branch('*/${GIT_BRANCH:-main}')
+              }
+            }
+            scriptPath('Jenkinsfile')
+          }
+        }
+      }
