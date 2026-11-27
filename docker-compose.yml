@@ -19,6 +19,8 @@ services:
     image: ${DOCKER_IMAGE:-blog}:${DOCKER_TAG:-latest}
     environment:
       - _JAVA_OPTIONS=-Xmx512m -Xms256m
+      # Logs sin colores, así se leen bien en Kibana (ELK)
+      - SPRING_OUTPUT_ANSI_ENABLED=NEVER
       # prod: modo producción (PostgreSQL). secret-samples: usa la clave JWT de ejemplo
       # de JHipster. En un sistema real la clave se pasa con la variable
       # JHIPSTER_SECURITY_AUTHENTICATION_JWT_BASE64_SECRET y nunca se sube al repo.
