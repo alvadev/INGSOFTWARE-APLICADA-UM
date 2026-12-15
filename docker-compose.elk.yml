@@ -19,8 +19,9 @@ services:
     logging:
       driver: gelf
       options:
-        # Lo envía Docker (desde la máquina), por eso es localhost y el puerto publicado
-        gelf-address: udp://localhost:12201
+        # Lo envía Docker (desde la máquina), por eso es la máquina misma (127.0.0.1) y el puerto publicado.
+        # Con "localhost" en vez de 127.0.0.1 no anda en Docker Desktop de Windows (prueba IPv6 y se pierde).
+        gelf-address: udp://127.0.0.1:12201
         tag: blog-app
     depends_on:
       logstash:
