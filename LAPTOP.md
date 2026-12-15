@@ -26,13 +26,14 @@ incluido). JHipster solo se usa para volver a generar desde el JDL:
 git clone https://github.com/alvadev/INGSOFTWARE-APLICADA-UM.git blog
 cd blog
 npm install            # dependencias del frontend y Cypress (descarga Cypress)
+npx playwright install chromium   # descarga el navegador que usa Playwright
 ./mvnw -DskipTests package   # descarga dependencias de Java y compila
 ```
 
 En Windows usá `mvnw.cmd` en lugar de `./mvnw`, o la terminal Git Bash.
 
 Hacé este paso **en tu casa**, con buena conexión. Después todo queda guardado en
-la laptop (`node_modules`, `~/.m2`, `~/.cache/Cypress`) y funciona sin internet.
+la laptop (`node_modules`, `~/.m2`, `~/.cache/Cypress` y el Chromium de Playwright) y funciona sin internet.
 
 ## 3. Correr la aplicación
 
@@ -61,6 +62,18 @@ npx cypress open              # abre Cypress con ventana, para mostrarlo en vivo
 
 En `npx cypress open` elegí "E2E Testing", después un navegador, y abrí la
 carpeta `trabajo-final`.
+
+Test E2E en Playwright (crea un blog y lo borra). Con la app corriendo:
+
+```bash
+npm run e2e:playwright        # sin ventana, muestra el resultado en la terminal
+npm run e2e:playwright:ui     # abre Playwright con ventana, para mostrarlo en vivo
+npx playwright show-report target/playwright/reporte   # reporte HTML de la última corrida
+```
+
+En la ventana de `e2e:playwright:ui` apretá el triángulo ▶ al lado del test y
+mirá a la derecha cómo va haciendo cada paso. También anda contra Docker
+(`docker compose up -d`), porque los dos usan http://localhost:8080.
 
 ## 5. Deploy en Docker (paso 4) + app Ionic
 
@@ -143,7 +156,7 @@ siguientes son más rápidas.
 
 Hacé todo esto en tu casa, con buena conexión, al menos una vez:
 
-- [ ] Pasos 2 a 4 (dependencias de Java, Node y Cypress quedan guardadas).
+- [ ] Pasos 2 a 4 (dependencias de Java, Node, Cypress y Playwright quedan guardadas).
 - [ ] `cd blog-ionic && npm install`.
 - [ ] Levantar una vez la app, ELK y Jenkins con los comandos de arriba. Así quedan
       descargadas todas las imágenes: `eclipse-temurin:21-jre`, `postgres:18.6`,

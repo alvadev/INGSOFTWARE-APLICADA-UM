@@ -123,6 +123,37 @@ más rápido y no depende de la pantalla de login.
 `cy.intercept` sirve para "escuchar" el pedido que hace la pantalla al guardar,
 así el test puede ver que el servidor respondió `201 Created` y leer el id nuevo.
 
+### Test E2E en Playwright (extra, temas de la cátedra)
+
+Además de Cypress hay un test en **Playwright** (la herramienta de Microsoft que
+vimos en clase): `src/test/javascript/playwright/crear-y-borrar-blog.spec.ts`.
+La configuración está en `playwright.config.ts`, en la raíz.
+
+Qué hace, paso a paso:
+
+1. **Login por API**: con `request.post('/api/authenticate', ...)` pide el token JWT.
+2. Con `page.addInitScript` guarda el token en el `sessionStorage` antes de que
+   cargue la página, igual que en Cypress. La app arranca logueada.
+3. Crea un blog en `/blog/new`, espera la respuesta `201` del backend
+   (`page.waitForResponse`) y verifica que el blog aparece en la lista.
+4. Lo borra con el botón "Eliminar" de su fila, confirma en el diálogo y
+   verifica que ya no está. Así el test deja la base como estaba.
+
+Por qué así:
+
+- **Selectores estables**: en `playwright.config.ts` pusimos
+  `testIdAttribute: 'data-cy'`, entonces `page.getByTestId('name')` busca
+  `data-cy="name"`. Son atributos pensados para los tests (lo que recomendó el
+  profesor y la clase de Playwright), no ids ni clases CSS que cambian con el diseño.
+- **Auto-espera**: Playwright espera solo a que cada elemento aparezca y se
+  pueda usar. No hay `sleep` ni esperas fijas, por eso el test no "parpadea".
+- **Diferencias con Cypress**: Playwright usa `async/await`, corre en Chromium,
+  Firefox y WebKit con la misma API, y si un test falla guarda una captura y un
+  _trace_ (grabación paso a paso) en `target/playwright/`.
+
+Se corre con la app levantada: `npm run e2e:playwright` (sin ventana) o
+`npm run e2e:playwright:ui` (con ventana, para mostrarlo en vivo).
+
 ## 7. Deploy en Docker (paso 4)
 
 Archivos nuevos en la raíz del proyecto:
