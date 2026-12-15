@@ -1,0 +1,6 @@
+{
+  "name": "Log de alertas",
+  "connector_type_id": ".server-log",
+  "config": {},
+  "secrets": {}
+}

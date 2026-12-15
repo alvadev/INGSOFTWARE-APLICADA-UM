@@ -122,11 +122,26 @@ Tarda 1 o 2 minutos (Elasticsearch es pesado: dejale a Docker Desktop al menos
 4 GB de memoria en Settings → Resources). Después:
 
 1. Usá un poco la app (crear un blog, un post) para generar logs.
-2. Abrí Kibana en http://localhost:5601.
-3. Menú ☰ → **Stack Management** → **Data Views** → **Create data view**.
-   Name: `blog-logs`, Index pattern: `blog-logs-*`, Timestamp field: `@timestamp` → Save.
-4. Menú ☰ → **Discover**: ahí están los logs. Probá buscar `log_level : "DEBUG"`
-   o `log_message : *Blog*`, y agregá como columnas `log_level`, `logger` y `log_message`.
+2. Abrí Kibana en http://localhost:5601. El data view, el dashboard y la alerta
+   **ya están cargados** (los carga solo el contenedor `kibana-setup`; con
+   `docker compose ... logs kibana-setup` se ve que dijo "OK").
+3. Menú ☰ → **Dashboards** → **Blog - Logs de la aplicación**, o directo:
+   http://localhost:5601/app/dashboards#/view/blog-dashboard
+4. Menú ☰ → **Discover**: ahí están los logs uno por uno. Probá buscar
+   `log_level : "WARN"` o `log_message : "Login fallido"`.
+
+**Demo de la alerta (logins fallidos):** en http://localhost:8080 intentá entrar 5
+veces con `admin` y una contraseña incorrecta. En el dashboard sube el contador
+"Logins fallidos" y en 1 minuto, como mucho, la alerta se activa: Menú ☰ →
+**Stack Management** → **Rules** → "Muchos logins fallidos" → estado **Active**.
+También se ve el aviso en el log de Kibana:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.elk.yml logs kibana | grep ALERTA
+```
+
+Si alguna vez borrás el dashboard, se vuelve a cargar con:
+`docker compose -f docker-compose.yml -f docker-compose.elk.yml run --rm kibana-setup`
 
 Para apagar todo: `docker compose -f docker-compose.yml -f docker-compose.elk.yml down`.
 
@@ -143,13 +158,17 @@ docker compose -f docker-compose.jenkins.yml up -d --build
 
 Abrí http://localhost:8081 (admin / admin). Ya está el job **blog** creado.
 Entrá → **Build with Parameters** → **Build**. En "Stage View" se ven las etapas.
+Las etapas **Seguridad del código** y **Seguridad de la imagen** muestran en
+**Console Output** la tabla de Trivy con las vulnerabilidades HIGH y CRITICAL. Si
+hubiera alguna CRITICAL, el build queda amarillo (UNSTABLE) en vez de verde.
 Al terminar, la imagen aparece en tu cuenta de Docker Hub como `<usuario>/blog`.
 
 Sin internet en la facultad: poné `GIT_REPO_URL=file:///repo` en `.env` (lee la
 carpeta del proyecto, solo lo que tenga commit) y al correr el build destildá
 **SUBIR_A_DOCKERHUB**: arma la imagen pero no la sube.
 
-La primera vez el build tarda (descarga dependencias de Maven y Node). Las
+La primera vez el build tarda (descarga dependencias de Maven y Node, y Trivy baja
+su base de vulnerabilidades: unos 1,1 GB de descarga y 3,5 GB en disco). Las
 siguientes son más rápidas.
 
 ## 9. Lista para el día de la presentación (sin depender de internet)
@@ -160,8 +179,10 @@ Hacé todo esto en tu casa, con buena conexión, al menos una vez:
 - [ ] `cd blog-ionic && npm install`.
 - [ ] Levantar una vez la app, ELK y Jenkins con los comandos de arriba. Así quedan
       descargadas todas las imágenes: `eclipse-temurin:21-jre`, `postgres:18.6`,
-      `nginx:1.29-alpine`, `elasticsearch`, `logstash` y `kibana` 8.19.26, `jenkins/jenkins` y `docker:29-cli`.
-- [ ] Correr el build de Jenkins una vez (deja la caché de Maven lista).
+      `nginx:1.29-alpine`, `elasticsearch`, `logstash` y `kibana` 8.19.26, `jenkins/jenkins`, `docker:29-cli`
+      y `aquasec/trivy:0.77.0`.
+- [ ] Correr el build de Jenkins una vez (deja lista la caché de Maven y la base de
+      vulnerabilidades de Trivy; sin internet se usa la guardada).
 - [ ] Comprobar con `docker images` que están todas.
 
 El día de la presentación, abrí Docker Desktop un rato antes y levantá todo con

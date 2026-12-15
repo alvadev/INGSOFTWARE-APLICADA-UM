@@ -65,10 +65,36 @@ services:
     image: kibana:8.19.26
     environment:
       - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      # Clave fija para que Kibana guarde las alertas (reglas y conectores) cifradas.
+      # Tiene que tener 32 caracteres o más. Solo para la demo: en un sistema real va en un secreto.
+      - XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY=clave-de-ejemplo-trabajo-final-ing-sw-aplicada
+      # Sin avisos ni noticias de Elastic (que además necesitan internet)
+      - TELEMETRY_OPTIN=false
+      - TELEMETRY_ALLOWCHANGINGOPTINSTATUS=false
+      - NEWSFEED_ENABLED=false
+      - SECURITY_SHOWINSECURECLUSTERWARNING=false
     ports:
       - 5601:5601
+    healthcheck:
+      # Kibana está listo cuando su API de estado dice "available"
+      test: ['CMD-SHELL', 'curl -s http://localhost:5601/api/status | grep -q ''"overall":{"level":"available"''']
+      interval: 10s
+      timeout: 5s
+      retries: 30
     depends_on:
       elasticsearch:
+        condition: service_healthy
+
+  # Contenedor que se ejecuta una sola vez: carga en Kibana el dashboard y la alerta
+  # (archivos de la carpeta elk/kibana) y termina. Así no hay que armar nada a mano.
+  kibana-setup:
+    image: kibana:8.19.26 # usamos la misma imagen solo porque ya trae curl (no hay que bajar otra)
+    volumes:
+      - ./elk/kibana:/setup:ro
+    entrypoint: ['bash', '/setup/cargar-kibana.sh']
+    restart: 'no'
+    depends_on:
+      kibana:
         condition: service_healthy
 
 volumes:

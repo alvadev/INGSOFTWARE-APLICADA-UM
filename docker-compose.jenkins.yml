@@ -26,9 +26,12 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       # Caché de Maven, para que los builds siguientes no vuelvan a descargar todo
       - maven-cache:/root/.m2
+      # Base de datos de vulnerabilidades de Trivy (se baja una vez, ~3,5 GB en disco, y queda guardada)
+      - trivy-cache:/root/.cache/trivy
       # El repositorio local, por si no hay acceso a GitHub (GIT_REPO_URL=file:///repo)
       - .:/repo:ro
 
 volumes:
   jenkins-home:
   maven-cache:
+  trivy-cache:

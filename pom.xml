@@ -36,6 +36,12 @@
         <m2e.apt.activation>jdt_apt</m2e.apt.activation>
         <run.addResources>false</run.addResources>
         <spring-boot.version>${project.parent.version}</spring-boot.version>
+        <!--
+            Seguridad: el escaneo con Trivy del pipeline (Jenkinsfile) encontró vulnerabilidades
+            CRÍTICAS en Tomcat 11.0.24 (la versión que trae Spring Boot 4.1.1).
+            Forzamos la versión corregida. Cuando Spring Boot traiga una más nueva, se puede borrar.
+        -->
+        <tomcat.version>11.0.25</tomcat.version>
         <archunit-junit5.version>1.5.0</archunit-junit5.version>
         <checkstyle.version>14.1.0</checkstyle.version>
         <checksum-maven-plugin.version>1.11</checksum-maven-plugin.version>

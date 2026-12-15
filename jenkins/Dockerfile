@@ -1,6 +1,7 @@
 # Imagen de Jenkins para el trabajo final.
 # Parte de la imagen oficial (que ya trae Java 21) y le agrega:
 #   - el cliente de Docker, para poder ejecutar "docker build" y "docker push"
+#   - Trivy, el escáner de seguridad que usa la etapa "Seguridad" del Jenkinsfile
 #   - los plugins necesarios
 #   - la configuración automática (Configuration as Code)
 
@@ -9,6 +10,10 @@ FROM jenkins/jenkins:2.580.3-lts-jdk21
 # Cliente de Docker copiado de la imagen oficial "docker:cli"
 COPY --from=docker:29-cli /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=docker:29-cli /usr/local/libexec/docker/cli-plugins /usr/local/libexec/docker/cli-plugins
+
+# Trivy (de Aqua Security): busca vulnerabilidades conocidas (CVE) en las librerías,
+# contraseñas olvidadas en el código y malas configuraciones en los Dockerfile.
+COPY --from=aquasec/trivy:0.77.0 /usr/local/bin/trivy /usr/local/bin/trivy
 
 # Git: permitir leer el repositorio montado aunque sus archivos sean de otro usuario
 USER root

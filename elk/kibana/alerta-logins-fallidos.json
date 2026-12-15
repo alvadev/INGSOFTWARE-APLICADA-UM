@@ -1,0 +1,30 @@
+{
+  "name": "Muchos logins fallidos (posible ataque de fuerza bruta)",
+  "rule_type_id": ".es-query",
+  "consumer": "stackAlerts",
+  "tags": ["blog", "seguridad"],
+  "schedule": { "interval": "1m" },
+  "params": {
+    "searchType": "esQuery",
+    "index": ["blog-logs-*"],
+    "timeField": "@timestamp",
+    "esQuery": "{\"query\":{\"match_phrase\":{\"log_message\":\"Login fallido\"}}}",
+    "timeWindowSize": 5,
+    "timeWindowUnit": "m",
+    "thresholdComparator": ">=",
+    "threshold": [5],
+    "size": 10,
+    "excludeHitsFromPreviousRun": false
+  },
+  "actions": [
+    {
+      "id": "5b0e1f3a-7c2d-4e8a-9f61-b10c0a000001",
+      "group": "query matched",
+      "params": {
+        "level": "warn",
+        "message": "ALERTA: {{context.value}} logins fallidos en los últimos 5 minutos en la app Blog. Revisar el dashboard de Kibana."
+      },
+      "frequency": { "summary": false, "notify_when": "onActionGroupChange", "throttle": null }
+    }
+  ]
+}

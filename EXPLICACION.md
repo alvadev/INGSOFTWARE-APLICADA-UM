@@ -195,6 +195,39 @@ Para que haya movimiento en la demo, con ELK la app usa nivel DEBUG para nuestro
 paquete: cada pedido a la API escribe un log como
 `REST request to save Blog : Blog{name='Blog con logs'...}`.
 
+### Extra: dashboard y alerta en Kibana
+
+El profe dijo que suma armar en Kibana un **tablero (dashboard)** y una **alerta**
+cuando un evento se repite. Está todo en la carpeta `elk/kibana/` y **se carga solo**:
+el contenedor `kibana-setup` espera a que Kibana esté listo, ejecuta
+`cargar-kibana.sh` (que usa la API de Kibana con `curl`) y termina.
+
+- **Data view** `blog-logs` (índices `blog-logs-*`): le dice a Kibana dónde están los logs.
+- **Dashboard "Blog - Logs de la aplicación"** (`dashboard.ndjson`, exportado de Kibana):
+  - Logins fallidos (cantidad).
+  - Errores y advertencias (WARN + ERROR).
+  - Logs por nivel (torta) y logs por nivel en el tiempo (barras por minuto).
+  - Clases que más escriben logs.
+  - Tabla con los últimos WARN y ERROR.
+    Se actualiza solo cada 30 segundos y muestra la última hora.
+- **Alerta "Muchos logins fallidos (posible ataque de fuerza bruta)"**
+  (`alerta-logins-fallidos.json`): cada 1 minuto Kibana busca en Elasticsearch los
+  logs con el texto `Login fallido`. Si en los últimos 5 minutos hay **5 o más**,
+  la alerta se activa y escribe un aviso en el log de Kibana
+  (conector "Server log", `conector.json`). Se ve en Kibana → Stack Management →
+  Rules, con estado **Active**.
+
+Para que haya un evento que contar, le agregamos a la app **un log propio**: en
+`AuthenticateController.java`, cuando alguien pone mal el usuario o la contraseña,
+se escribe `WARN ... Login fallido para el usuario 'admin'`. Antes ese caso no
+dejaba un log claro.
+
+¿Por qué sirve? Es la categoría **A09:2025 del OWASP Top 10, "Fallas en el
+Registro, Alerta y Monitoreo de Seguridad"**: si nadie mira
+los logs, un ataque de fuerza bruta (probar muchas contraseñas) pasa desapercibido.
+De paso, al usuario se le quitan los saltos de línea antes de escribirlo en el log,
+para que nadie pueda inventar líneas de log falsas (_log injection_).
+
 ## 9. App Ionic y PWA (pasos 6 y 7)
 
 Carpeta `blog-ionic/`. Es una app Angular con componentes de **Ionic**
@@ -236,11 +269,13 @@ Archivos: `Jenkinsfile`, `docker-compose.jenkins.yml` y la carpeta `jenkins/`.
 El **`Jenkinsfile`** es el pipeline: la lista de etapas que Jenkins ejecuta:
 
 1. **Checkout**: baja el código del repositorio.
-2. **Tests de unidad**: si fallan, se corta acá y no se publica nada.
-3. **Compilar .jar** en modo producción.
-4. **Imagen Docker**: `docker build` con el mismo `Dockerfile` del paso 4, con dos
+2. **Seguridad del código** (extra): escanea el repositorio con Trivy (ver abajo).
+3. **Tests de unidad**: si fallan, se corta acá y no se publica nada.
+4. **Compilar .jar** en modo producción.
+5. **Imagen Docker**: `docker build` con el mismo `Dockerfile` del paso 4, con dos
    etiquetas: el número de build (`usuario/blog:7`) y `latest`.
-5. **Subir a Docker Hub**: `docker login` y `docker push`. El usuario y el token
+6. **Seguridad de la imagen** (extra): escanea la imagen recién armada con Trivy.
+7. **Subir a Docker Hub**: `docker login` y `docker push`. El usuario y el token
    están guardados como credencial en Jenkins (id `dockerhub`), no en el código.
 
 El servidor Jenkins corre en Docker (http://localhost:8081) y **se configura solo**
@@ -250,3 +285,38 @@ minutos (`pollSCM`) y, si hay commits nuevos, corre el pipeline.
 
 Jenkins usa el Docker de la máquina (se monta `/var/run/docker.sock`), por eso
 la imagen que arma queda en la misma laptop.
+
+### Extra: pasos de seguridad en el pipeline (Trivy)
+
+El profe dijo que suma agregar al pipeline pasos que analicen la seguridad del
+código. Usamos **Trivy** (de Aqua Security, gratis y de código abierto), que viene
+instalado en la imagen de Jenkins (`jenkins/Dockerfile`). Es un escáner: compara lo
+que usa el proyecto contra una base de datos de **vulnerabilidades conocidas (CVE)**.
+
+- **Seguridad del código** (`trivy fs`), antes de compilar. Revisa 3 cosas:
+  - `vuln`: librerías con vulnerabilidades conocidas (`package-lock.json`, `pom.xml`).
+  - `secret`: contraseñas o claves escritas en el código por error.
+  - `misconfig`: malas configuraciones, por ejemplo un `Dockerfile` que corre como root.
+- **Seguridad de la imagen** (`trivy image`), después de armarla. Revisa el sistema
+  operativo base (Ubuntu) y todas las librerías Java que quedaron dentro del `.jar`.
+
+Cada etapa muestra en la consola los problemas graves (**HIGH** y **CRITICAL**).
+Si hay alguno **CRITICAL**, el build queda **UNSTABLE** (amarillo). No lo cortamos
+en rojo para que la demo no se rompa si mañana aparece una vulnerabilidad nueva; en
+un proyecto real se podría cortar y no subir la imagen.
+
+**Lo que encontró de verdad:** el primer escaneo de la imagen mostró **4
+vulnerabilidades CRÍTICAS en Tomcat 11.0.24** (el servidor web que trae Spring
+Boot 4.1.1). Lo corregimos en el `pom.xml` forzando `tomcat.version` a 11.0.25, y
+el escaneo pasó a 0 críticas. Ese es el sentido de tenerlo en la integración
+continua: el problema se detecta solo, en cada build, antes de publicar la imagen.
+Quedan algunas HIGH (por ejemplo en Jackson y en `@angular/router`) que se ven en el
+reporte; se arreglan actualizando JHipster/Spring Boot cuando salga la versión nueva.
+
+Esto se relaciona con lo que se ve en la materia sobre **DevSecOps** (seguridad
+dentro del pipeline, "shift left": encontrar los problemas lo antes posible) y con
+la categoría **A03:2025 del OWASP Top 10, "Fallas en la Cadena de Suministro de
+Software"** (usar librerías de terceros con vulnerabilidades conocidas).
+
+Sin internet, Trivy usa la base de vulnerabilidades que ya tenía guardada (volumen
+`trivy-cache`), así que el pipeline funciona igual en la facultad.
